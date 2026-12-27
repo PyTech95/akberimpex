@@ -3916,3 +3916,17 @@ a.rating:hover {
     display: none;
   }
 }
+
+/* Links to the trade pages, one line above the footer's last row */
+.footer-trades {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 22px;
+  padding: 20px 0 24px;
+  font-size: 14px;
+}
+
+.prose > h2 + ul,
+.prose > p + ul {
+  margin-top: 14px;
+}

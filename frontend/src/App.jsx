@@ -20,6 +20,7 @@ import Products from './pages/Products.jsx';
 import News, { Article } from './pages/News.jsx';
 import Reviews from './pages/Reviews.jsx';
 import { About, Employers, NotFound, Privacy, Visa } from './pages/Info.jsx';
+import Trade from './pages/Trade.jsx';
 import { Login, Register } from './pages/Auth.jsx';
 import Account from './pages/Account.jsx';
 
@@ -144,6 +145,7 @@ function AppRoutes() {
         <Route path="placed" element={<Placed />} />
         <Route path="visa" element={<Visa />} />
         <Route path="employers" element={<Employers />} />
+        <Route path="trades/:slug" element={<Trade />} />
         <Route path="products" element={<Products />} />
         <Route path="products/:slug" element={<Products />} />
         <Route path="news" element={<News />} />

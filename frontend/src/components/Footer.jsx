@@ -3,6 +3,7 @@ import { useI18n } from '../i18n/index.jsx';
 import { useSite } from '../lib/site.jsx';
 import { safeUrl, useExtras } from '../lib/extras.js';
 import { NAV_ITEMS } from './Header.jsx';
+import { TradeLinks } from './guides.jsx';
 import { LogoMark } from './ui.jsx';
 
 export default function Footer() {
@@ -75,6 +76,7 @@ export default function Footer() {
             </ul>
           </div>
         </div>
+        <TradeLinks plain />
         <div className="site-footer__bottom">
           <span>© {year} AKBER IMPEX. {t('footer.rights')}</span>
           <nav>

@@ -500,6 +500,21 @@ def test_search_engine_pages(client, admin):
     assert renamed["slug"] == "spices-2"  # the address does not change with the name
     client.delete(f"/api/admin/product-categories/{made['id']}", headers=admin)
 
+    # trade pages: own text per language, not announced as translations; the visa page has its guide
+    for slug, ru, en in (("welders", "Сварщики из Индии", "Welder jobs in Russia"), ("tailors", "Швеи", "Tailor")):
+        for lang, start in (("ru", ru), ("en", en)):
+            page = seo.resolve(f"/{lang}/trades/{slug}", {})
+            html = seo.render(shell, page)
+            assert page.status == 200 and page.h1.startswith(start) and "hreflang" not in html
+            assert f'rel="canonical" href="https://akberimpex.ru/{lang}/trades/{slug}"' in html
+        assert client.get(f"/api/public/trades/{slug}").json()["slug"] == slug
+    for missing in ("/ru/trades", "/en/trades/none"):
+        assert seo.resolve(missing, {}).status == 404
+    assert client.get("/api/public/trades/none").status_code == 404 and client.get("/api/public/guides/none").status_code == 404
+    assert "processing time" in seo.resolve("/en/visa", {}).body and "Квота" in seo.resolve("/ru/visa", {}).body
+    assert "<loc>https://akberimpex.ru/en/trades/welders</loc>" in client.get("/sitemap.xml").text
+    assert client.get("/api/public/site").json()["trades"][0]["slug"] == "welders"
+
     # a candidate's own page is never offered to search engines
     person = client.get("/api/public/candidates").json()["items"][0]
     page = seo.resolve(f"/ru/candidates/{person['id']}", {})
