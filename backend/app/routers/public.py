@@ -6,6 +6,7 @@ from fastapi import APIRouter, File, Form, HTTPException, Query, UploadFile
 
 from ..config import settings
 from ..db import get_db, now, oid, rx, ser, valid_email
+from ..guide_data import GUIDES, TRADE_BY_SLUG, TRADES
 from ..schemas import MessageIn
 from ..seed import get_settings_doc, new_candidate
 from ..storage import candidate_photo_response, file_response, read_file, read_upload, store_resume
@@ -72,7 +73,23 @@ def site():
         "departments": departments,
         "stats": stats,
         "registration_enabled": settings.registration_enabled,
+        "trades": [{key: t[key] for key in ("slug", "name_ru", "name_en")} for t in TRADES],
     }
+
+
+@router.get("/guides/{key}")
+def guide(key: str):
+    """The long text and the questions of a page that has them (visa, employers)."""
+    if key not in GUIDES:
+        raise HTTPException(status_code=404, detail="Not found")
+    return GUIDES[key]
+
+
+@router.get("/trades/{slug}")
+def trade(slug: str):
+    if slug not in TRADE_BY_SLUG:
+        raise HTTPException(status_code=404, detail="Not found")
+    return TRADE_BY_SLUG[slug]
 
 
 @router.get("/jobs")

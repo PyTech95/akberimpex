@@ -21,6 +21,7 @@ panel and candidate accounts.
 | Already placed | `/ru/placed` |
 | Visa and relocation, India → Russia | `/ru/visa` |
 | For employers, with a staffing request form | `/ru/employers` |
+| Trades (welders, tailors, construction, warehouse, factory): for employers in Russian, for candidates in English. Texts: `backend/app/guide_data.py` | `/ru/trades/:slug` |
 | Products: every category and product on one page, with an enquiry form | `/ru/products` |
 | News and articles, each with its own page | `/ru/news`, `/ru/news/:slug` |
 | Reviews, with a "Leave a review" form | `/ru/reviews` |

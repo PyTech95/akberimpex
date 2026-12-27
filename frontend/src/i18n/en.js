@@ -353,6 +353,13 @@ export default {
     card_title: 'Placement',
     card_text: 'This candidate is already working. See the profiles of specialists who are available now.',
   },
+  trades: {
+    title: 'Jobs in Russia by trade',
+    other: 'Other trades',
+    form_title: 'Send your resume',
+    vacancies: 'See current vacancies',
+    not_found: 'Page not found',
+  },
   visa: {
     title: 'Visa and relocation to Russia',
     h1: 'Russia work visa and relocation for Indians',

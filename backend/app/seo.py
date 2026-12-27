@@ -32,6 +32,7 @@ from fastapi.responses import PlainTextResponse, Response
 
 from .config import settings
 from .db import get_db
+from .guide_data import GUIDES, TRADE_BY_SLUG, TRADES
 from .security import require_admin
 from .seed import get_settings_doc
 
@@ -103,14 +104,14 @@ PAGE_TEXT = {
     },
     "visa": {
         "ru": {
-            "title": "Рабочая виза в Россию для работников из Индии | AKBER IMPEX",
-            "description": "Как оформить работника из Индии: приглашение, разрешительные документы, рабочая виза и переезд. Этапы трудоустройства от заявки до первого рабочего дня.",
+            "title": "Виза для работников из Индии: квота, сроки, документы | AKBER IMPEX",
+            "description": "Как оформить работника из Индии: квота, разрешение на работу, приглашение и рабочая виза. Сроки каждого этапа и обязанности работодателя после приезда.",
             "h1": "Рабочая виза и переезд в Россию",
             "intro": "Как проходит трудоустройство специалиста из Индии в российскую компанию — от первой заявки до выхода на работу.",
         },
         "en": {
-            "title": "Russia Work Visa for Indians: Step-by-Step Process | AKBER IMPEX",
-            "description": "How a worker from India moves to a job in Russia: invitation, permit documents, work visa and relocation, from the first application to the first working day.",
+            "title": "Russia Work Visa & Work Permit for Indians: Process, Time",
+            "description": "Russia work permit visa for Indians: processing time, documents, how to apply from India, what the employer and the agency do, and the steps after arrival.",
             "h1": "Russia work visa and relocation for Indians",
             "intro": "How a specialist from India is employed by a Russian company, from the first application to the first day at work.",
         },
@@ -234,7 +235,7 @@ WORDS = {
         "requirements": "Требования", "benefits": "Условия", "salary": "Зарплата", "per_month": "в месяц",
         "from": "от", "to": "до", "departments": "Направления подбора", "faq": "Вопросы и ответы",
         "steps": "Этапы", "phone": "Телефон", "address": "Адрес", "hours": "Часы работы", "email": "Эл. почта",
-        "years": "лет опыта", "latest_jobs": "Актуальные вакансии", "categories": "Категории продукции",
+        "years": "лет опыта", "latest_jobs": "Актуальные вакансии", "trades": "Персонал из Индии по профессиям", "categories": "Категории продукции",
     },
     "en": {
         "home": "Home", "jobs": "Vacancies", "candidates": "Candidates", "placed": "Already placed",
@@ -253,7 +254,7 @@ WORDS = {
         "requirements": "Requirements", "benefits": "Conditions", "salary": "Salary", "per_month": "per month",
         "from": "from", "to": "to", "departments": "Recruitment areas", "faq": "Questions and answers",
         "steps": "Stages", "phone": "Phone", "address": "Address", "hours": "Working hours", "email": "Email",
-        "years": "years of experience", "latest_jobs": "Current vacancies", "categories": "Product categories",
+        "years": "years of experience", "latest_jobs": "Current vacancies", "trades": "Jobs in Russia by trade", "categories": "Product categories",
     },
 }
 NAV = ("jobs", "candidates", "placed", "visa", "employers", "products", "news", "reviews", "about", "contact")
@@ -434,8 +435,14 @@ def _job_line(job: dict, lang: str) -> str:
     return f'<li><a href="/{lang}/jobs/{job["_id"]}">{esc(tr(job, "title", lang))}</a>{tail}</li>'
 
 
-def _faq(site: dict, lang: str) -> Tuple[str, Optional[dict]]:
-    pairs = [(tr(f, "q", lang), tr(f, "a", lang)) for f in site.get("faqs") or []]
+def _trades(lang: str, skip: str = "") -> str:
+    """Links to the trade pages."""
+    links = "".join(f'<li><a href="/{lang}/trades/{t["slug"]}">{esc(t[f"h1_{lang}"])}</a></li>' for t in TRADES if t["slug"] != skip)
+    return f"<h2>{esc(WORDS[lang]['trades'])}</h2><ul>{links}</ul>"
+
+
+def _faq(faqs: list, lang: str) -> Tuple[str, Optional[dict]]:
+    pairs = [(tr(f, "q", lang), tr(f, "a", lang)) for f in faqs or []]
     pairs = [(q, a) for q, a in pairs if q and a]
     if not pairs:
         return "", None
@@ -506,6 +513,15 @@ def resolve(raw_path: str, query: dict, prefer: str = DEFAULT_LANG) -> Page:
     if first in PRIVATE_PAGES and len(rest) == 1:
         page.index, page.title = False, w["private_title"]
         return page
+    if first == "trades" and len(rest) == 2 and rest[1] in TRADE_BY_SLUG:
+        trade = TRADE_BY_SLUG[rest[1]]
+        page.title, page.description = trade[f"title_{lang}"], trade[f"description_{lang}"]
+        page.h1, page.intro = trade[f"h1_{lang}"], trade[f"lead_{lang}"]
+        page.alternates = False  # another reader in each language, not a translation (see guide_data.py)
+        page.body = text_html(trade[f"body_{lang}"]) + _trades(lang, skip=trade["slug"])
+        parent = "employers" if lang == "ru" else "jobs"
+        page.crumbs = [(w[parent], parent), (trade[f"name_{lang}"], page.path)]
+        return page
     if first not in PAGE_KEYS or (first == "home" and rest) or len(rest) > 2:
         return _not_found(page)
     if len(rest) == 2 and first not in ("jobs", "candidates", "products", "news"):
@@ -527,7 +543,8 @@ def resolve(raw_path: str, query: dict, prefer: str = DEFAULT_LANG) -> Page:
         if categories:
             blocks.append(f"<h2>{esc(w['categories'])}</h2><ul>" + "".join(
                 f'<li><a href="/{lang}/products/{esc(c.get("slug") or "")}">{esc(tr(c, "name", lang))}</a></li>' for c in categories) + "</ul>")
-        faq_html, faq_data = _faq(site, lang)
+        blocks.append(_trades(lang))
+        faq_html, faq_data = _faq(site.get("faqs"), lang)
         blocks.append(faq_html)
         page.body = "".join(blocks) + _contacts(site, lang)
         page.jsonld.append({
@@ -554,7 +571,7 @@ def resolve(raw_path: str, query: dict, prefer: str = DEFAULT_LANG) -> Page:
         jobs = list(db.jobs.find(find).sort([("featured", -1), ("created_at", -1)]).limit(60))
         if dept and not jobs:
             page.index = False  # an empty list is not worth a place in search results
-        page.body = ("<ul>" + "".join(_job_line(j, lang) for j in jobs) + "</ul>") if jobs else ""
+        page.body = (("<ul>" + "".join(_job_line(j, lang) for j in jobs) + "</ul>") if jobs else "") + _trades(lang)
         return page
 
     if first == "jobs":
@@ -699,8 +716,9 @@ def resolve(raw_path: str, query: dict, prefer: str = DEFAULT_LANG) -> Page:
         steps = [(t, x) for t, x in steps if t]
         if steps:
             page.body = f"<h2>{esc(w['steps'])}</h2><ol>" + "".join(f"<li><b>{esc(t)}</b>. {esc(x)}</li>" for t, x in steps) + "</ol>"
-        faq_html, faq_data = _faq(site, lang)
-        page.body += faq_html
+        page.body += text_html(GUIDES["visa"][f"body_{lang}"])
+        faq_html, faq_data = _faq(GUIDES["visa"]["faqs"], lang)  # the questions the page itself shows
+        page.body += faq_html + _trades(lang)
         if faq_data:
             page.jsonld.append(faq_data)
     elif first == "employers":
@@ -708,7 +726,7 @@ def resolve(raw_path: str, query: dict, prefer: str = DEFAULT_LANG) -> Page:
         if departments:
             page.body = f"<h2>{esc(w['departments'])}</h2><ul>" + "".join(
                 f"<li>{esc(tr(d, 'name', lang))}: {esc(tr(d, 'description', lang))}</li>" for d in departments) + "</ul>"
-        page.body += _contacts(site, lang)
+        page.body += text_html(GUIDES["employers"][f"body_{lang}"]) + _trades(lang) + _contacts(site, lang)
     elif first == "about":
         page.body = text_html(tr(site, "about", lang)) + _contacts(site, lang)
     elif first == "contact":
@@ -841,6 +859,7 @@ def sitemap_entries() -> List[Tuple[str, Optional[str]]]:
     for category in _categories():
         if category.get("slug"):
             entries.append((f"products/{category['slug']}", day(category)))
+    entries += [(f"trades/{trade['slug']}", None) for trade in TRADES]
     for article in db.articles.find({"published": True}).sort([("date", -1)]).limit(2000):
         entries.append((f"news/{article['slug']}", day(article)))
     return entries
@@ -855,6 +874,9 @@ def sitemap_xml() -> str:
             rows.append(f"    <loc>{esc(url(lang, path))}</loc>")
             if changed:
                 rows.append(f"    <lastmod>{changed}</lastmod>")
+            if path.startswith("trades/"):  # not translations of each other
+                rows.append("  </url>")
+                continue
             for other in LANGS:
                 rows.append(f'    <xhtml:link rel="alternate" hreflang="{other}" href="{esc(url(other, path))}"/>')
             rows.append(f'    <xhtml:link rel="alternate" hreflang="x-default" href="{esc(url(DEFAULT_LANG, path))}"/>')

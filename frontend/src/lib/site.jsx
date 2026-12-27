@@ -7,6 +7,7 @@ const SiteContext = createContext(null);
 const EMPTY = {
   settings: { visa_steps: [], faqs: [] },
   departments: [],
+  trades: [],
   stats: { jobs: 0, profiles: 0, placed: 0, departments: 0 },
 };
 

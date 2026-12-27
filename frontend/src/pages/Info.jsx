@@ -7,6 +7,7 @@ import { useSite } from '../lib/site.jsx';
 import { chooseStats, onStatsChange, statsChoice } from '../lib/stats.js';
 import { MessageForm } from '../components/forms.jsx';
 import { Faq, Notice, PageHead, SectionHead } from '../components/ui.jsx';
+import { Guide, TradeLinks } from '../components/guides.jsx';
 import { useExtras } from '../lib/extras.js';
 import { ClientsStrip, Funnel, Guarantees, TeamBlock } from './HomeSections.jsx';
 
@@ -50,6 +51,8 @@ export function Visa() {
           </aside>
         </div>
       </section>
+      <Guide name="visa" />
+      <TradeLinks />
       <section className="section--tight" style={{ paddingTop: 0 }}>
         <div className="container">
           <div className="cta-band">
@@ -195,6 +198,8 @@ export function Employers() {
           </aside>
         </div>
       </section>
+      <Guide name="employers" />
+      <TradeLinks />
       <Funnel />
       <Guarantees items={settings.guarantees} />
       <ClientsStrip clients={extras.clients} />
